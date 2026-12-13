@@ -15,7 +15,9 @@
   };
 
   // ---------- JK ----------
-  const JK = { SERVICE: 0xffe0, CHAR: 0xffe1, CMD_INFO: 0x97, CMD_CELLS: 0x96 };
+  const uuid16 = n => "0000" + n.toString(16).padStart(4, "0") + "-0000-1000-8000-00805f9b34fb";
+  // full string UUIDs: Bluefy (iOS) cannot parse the numeric short form
+  const JK = { SERVICE: uuid16(0xffe0), CHAR: uuid16(0xffe1), CMD_INFO: 0x97, CMD_CELLS: 0x96 };
 
   function jkCmd(cmd) {
     const f = new Uint8Array(20);
@@ -68,7 +70,7 @@
   }
 
   // ---------- JBD ----------
-  const JBD = { SERVICE: 0xff00, NOTIFY: 0xff01, WRITE: 0xff02 };
+  const JBD = { SERVICE: uuid16(0xff00), NOTIFY: uuid16(0xff01), WRITE: uuid16(0xff02) };
   const PROT = ["cell overvolt", "cell undervolt", "pack overvolt", "pack undervolt", "charge overtemp",
                 "charge undertemp", "discharge overtemp", "discharge undertemp", "charge overcurrent",
                 "discharge overcurrent", "short circuit", "IC error", "FET lock"];

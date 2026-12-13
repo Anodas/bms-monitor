@@ -15,7 +15,7 @@ let lastLogged = 0, lastSaved = 0;
 function setStatus(t) { statusText = t; render(); }
 
 // ---------- Bluetooth ----------
-const VERSION = "1.1";
+const VERSION = "1.2";
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 function showError(html) { const el = $("support"); el.innerHTML = html; el.className = "small err"; }
 
@@ -33,9 +33,16 @@ if (!navigator.bluetooth) {
   }).catch(() => {});
 }
 
-// Fallback for browsers that reject acceptAllDevices: JK names are digits, JBD names start with letters below
-const NAME_PREFIXES = [..."0123456789", "JK", "JBD", "SP", "xiaoxiang", "DL"];
-const FILTERS = [{ services: [P.JK.SERVICE] }, { services: [P.JBD.SERVICE] }, ...NAME_PREFIXES.map(namePrefix => ({ namePrefix }))];
+// requestDevice variants, tried in order until one is accepted (browsers differ in what they can parse)
+const OPT = [P.JK.SERVICE, P.JBD.SERVICE];
+const NAME_PREFIXES = [..."0123456789", "JK", "JBD", "SP", "xiaoxiang"];
+const REQUESTS = [
+  { acceptAllDevices: true, optionalServices: OPT },
+  { filters: NAME_PREFIXES.map(namePrefix => ({ namePrefix })), optionalServices: OPT },
+  { filters: [{ services: [P.JK.SERVICE] }, { services: [P.JBD.SERVICE] }] },
+  { acceptAllDevices: true },
+];
+const errText = e => (e && (e.name || e.message)) ? `${e.name || "Error"}: ${e.message || ""}` : String(e);
 
 async function write(ch, data) {
   if (ch.writeValueWithoutResponse) return ch.writeValueWithoutResponse(data);
@@ -43,22 +50,23 @@ async function write(ch, data) {
 }
 
 async function connect() {
-  const optionalServices = [P.JK.SERVICE, P.JBD.SERVICE];
   $("support").className = "small"; $("support").textContent = "Поиск устройств…";
-  try {
-    try {
-      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
-    } catch (e) {
-      if (e.name !== "TypeError" && e.name !== "NotSupportedError") throw e;
-      device = await navigator.bluetooth.requestDevice({ filters: FILTERS, optionalServices });
+  const tried = [];
+  device = null;
+  for (const req of REQUESTS) {
+    try { device = await navigator.bluetooth.requestDevice(req); break; }
+    catch (e) {
+      tried.push(errText(e));
+      // user closed the chooser / no device / no permission: other variants will not help
+      if (e && ["NotFoundError", "SecurityError", "NotAllowedError", "AbortError"].includes(e.name)) break;
     }
-  } catch (e) {
-    const msg = {
-      NotFoundError: "Устройство не выбрано или не найдено. Подойдите ближе к плате, закройте приложение JK и ПК-программу (плата принимает одно подключение) и попробуйте снова.",
-      SecurityError: "Браузер запретил Bluetooth. Откройте страницу по https в Bluefy.",
-      NotAllowedError: "Доступ к Bluetooth запрещён. Настройки iPhone → Bluefy → Bluetooth.",
-    }[e.name];
-    showError(`${msg || "Ошибка Bluetooth"}<br><small>${e.name}: ${e.message}</small>`);
+  }
+  if (!device) {
+    const last = tried[tried.length - 1] || "";
+    const msg = /NotFound/.test(last) ? "Устройство не выбрано или не найдено. Подойдите ближе к плате, закройте приложение JK и ПК-программу (плата принимает одно подключение) и попробуйте снова."
+              : /NotAllowed|Security/.test(last) ? "Доступ к Bluetooth запрещён. Настройки iPhone → Bluefy → Bluetooth."
+              : "Ошибка Bluetooth";
+    showError(`${msg}<br><small>${tried.map((t, i) => `${i + 1}) ${t}`).join("<br>")}</small>`);
     return;
   }
   $("support").textContent = "v" + VERSION;
