@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d4a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BMS Monitor">
+<title>BMS Monitor</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- connect screen -->
+<div class="connect" id="connect">
+  <img src="icon.png" alt="" class="logo">
+  <h1>BMS Monitor</h1>
+  <p class="hint" id="hint">JK BMS / JBD via Bluetooth</p>
+  <button id="btnConnect" class="primary">Connect to BMS</button>
+  <button id="btnDemo" class="ghost">Demo mode</button>
+  <p class="small" id="support"></p>
+</div>
+
+<header class="top">
+  <span class="link" id="link"></span>
+  <h1 id="title">—</h1>
+  <button class="menu" id="btnMenu" aria-label="Menu">☰</button>
+</header>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-body">
+    <div class="sheet-info" id="devinfo"></div>
+    <button id="btnCsv">Export CSV log</button>
+    <button id="btnClear">Clear log</button>
+    <button id="btnDisconnect" class="danger">Disconnect</button>
+    <button id="btnClose" class="ghost">Close</button>
+  </div>
+</div>
+
+<nav class="fets">
+  <div>Chg <b id="chg" class="ind">● —</b></div>
+  <div>Dsg <b id="dsg" class="ind">● —</b></div>
+  <div>Bal <b id="bal" class="ind">● —</b></div>
+</nav>
+
+<main class="layout">
+  <section class="gauge-wrap">
+    <svg class="gauge" viewBox="0 0 300 280" aria-label="State of charge">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2cf04e"/>
+          <stop offset=".65" stop-color="#2ad6a0"/>
+          <stop offset="1" stop-color="#2aa8ff"/>
+        </linearGradient>
+      </defs>
+      <path class="track" d="M65.15 234.85 A120 120 0 1 1 234.85 234.85"/>
+      <path class="arc" id="arc" d="M65.15 234.85 A120 120 0 1 1 234.85 234.85" stroke="url(#g)"/>
+      <circle class="inner" cx="150" cy="150" r="98"/>
+      <text class="lbl" x="62" y="252">0</text>
+      <text class="lbl" x="226" y="252">100</text>
+    </svg>
+    <div class="gauge-center">
+      <div class="soc" id="soc">—</div>
+      <div class="pill" id="volt">— V</div>
+      <div class="pill" id="amp">— A</div>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="banner" id="banner" hidden></div>
+    <div class="tiles">
+      <div class="tile"><b id="hi" class="blue">—</b><span>High Cell(V)</span></div>
+      <div class="tile"><b id="lo" class="red">—</b><span>Low Cell (V)</span></div>
+      <div class="tile"><b id="diff">—</b><span>Volt.-Diff(V)</span></div>
+      <div class="tile"><b id="balc">—</b><span>Bal.-Curr.(A)</span></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b id="cap">—</b><span>Battery capacity(Ah)</span></div>
+      <div class="tile"><b id="rem">—</b><span>Rem. Cap.(Ah)</span></div>
+      <div class="tile"><b id="temp">—</b><span>High Temp.(°C)</span></div>
+      <div class="tile"><b id="ctype" class="click">LFP</b><span>Cell Type</span></div>
+    </div>
+    <div class="card flow">
+      <div class="row">
+        <span>Current (A): <b id="cur">—</b></span>
+        <span>Power (W): <b id="pow">—</b></span>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="state">Status: <b id="state">—</b></div>
+    </div>
+  </section>
+</main>
+
+<section class="card cells">
+  <div class="cells-head">
+    <h2>Cell balance</h2>
+    <div class="summary">
+      <span>Avg <b id="avg">—</b> V</span>
+      <span>Δ <b id="delta">—</b> mV</span>
+      <span>Cycles <b id="cyc">—</b></span>
+    </div>
+  </div>
+  <div class="temps" id="temps"></div>
+  <div class="cell-grid" id="cells"></div>
+</section>
+
+<footer id="status">Not connected</footer>
+
+<script src="protocol.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
