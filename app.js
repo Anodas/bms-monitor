@@ -15,11 +15,27 @@ let lastLogged = 0, lastSaved = 0;
 function setStatus(t) { statusText = t; render(); }
 
 // ---------- Bluetooth ----------
+const VERSION = "1.1";
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function showError(html) { const el = $("support"); el.innerHTML = html; el.className = "small err"; }
+
 if (!navigator.bluetooth) {
   $("btnConnect").disabled = true;
-  $("support").innerHTML = "This browser has no Bluetooth access.<br>On iPhone open this page in the free " +
-    "<b>Bluefy</b> app (App Store). On a computer use Chrome or Edge.";
+  showError(isIOS
+    ? "Этот браузер не умеет Bluetooth (Safari и Chrome на iPhone не поддерживают Web Bluetooth).<br>" +
+      "Установите бесплатное приложение <b>Bluefy</b> из App Store и откройте этот адрес в нём:<br><b>" + location.href + "</b>"
+    : "Этот браузер не умеет Bluetooth. Откройте страницу в Chrome или Edge.");
+} else {
+  $("support").textContent = "v" + VERSION;
+  navigator.bluetooth.getAvailability?.().then(ok => {
+    if (!ok) showError("Bluetooth выключен или браузеру не дали доступ.<br>Включите Bluetooth и разрешите его для Bluefy: " +
+                       "Настройки iPhone → Bluefy → Bluetooth.");
+  }).catch(() => {});
 }
+
+// Fallback for browsers that reject acceptAllDevices: JK names are digits, JBD names start with letters below
+const NAME_PREFIXES = [..."0123456789", "JK", "JBD", "SP", "xiaoxiang", "DL"];
+const FILTERS = [{ services: [P.JK.SERVICE] }, { services: [P.JBD.SERVICE] }, ...NAME_PREFIXES.map(namePrefix => ({ namePrefix }))];
 
 async function write(ch, data) {
   if (ch.writeValueWithoutResponse) return ch.writeValueWithoutResponse(data);
@@ -27,11 +43,25 @@ async function write(ch, data) {
 }
 
 async function connect() {
+  const optionalServices = [P.JK.SERVICE, P.JBD.SERVICE];
+  $("support").className = "small"; $("support").textContent = "Поиск устройств…";
   try {
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true, optionalServices: [P.JK.SERVICE, P.JBD.SERVICE],
-    });
-  } catch (e) { $("hint").textContent = e.name === "NotFoundError" ? "No device chosen" : e.message; return; }
+    try {
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+    } catch (e) {
+      if (e.name !== "TypeError" && e.name !== "NotSupportedError") throw e;
+      device = await navigator.bluetooth.requestDevice({ filters: FILTERS, optionalServices });
+    }
+  } catch (e) {
+    const msg = {
+      NotFoundError: "Устройство не выбрано или не найдено. Подойдите ближе к плате, закройте приложение JK и ПК-программу (плата принимает одно подключение) и попробуйте снова.",
+      SecurityError: "Браузер запретил Bluetooth. Откройте страницу по https в Bluefy.",
+      NotAllowedError: "Доступ к Bluetooth запрещён. Настройки iPhone → Bluefy → Bluetooth.",
+    }[e.name];
+    showError(`${msg || "Ошибка Bluetooth"}<br><small>${e.name}: ${e.message}</small>`);
+    return;
+  }
+  $("support").textContent = "v" + VERSION;
   device.addEventListener("gattserverdisconnected", onDisconnected);
   manualStop = false;
   $("connect").classList.add("hidden");

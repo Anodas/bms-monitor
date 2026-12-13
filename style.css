@@ -28,6 +28,7 @@ button { font: inherit; cursor: pointer; }
 .connect h1 { margin: 0; font-size: 28px; }
 .hint { margin: 0 0 10px; color: var(--dim); }
 .small { color: var(--mute); font-size: 13px; max-width: 320px; }
+.small.err { color: #fff; background: #5a2320; border: 1px solid var(--red); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; -webkit-user-select: text; user-select: text; word-break: break-word; }
 .primary, .ghost, .sheet button {
   width: 100%; max-width: 320px; padding: 15px; border-radius: 14px; border: 0; font-size: 17px; font-weight: 600;
 }
