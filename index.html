@@ -9,7 +9,138 @@
 <title>BMS Monitor</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=1.2">
+<style>
+:root {
+  --bg: #0c1612; --head: #2d4a5c; --tile: #3d4248; --tile2: #353a40;
+  --txt: #fff; --dim: #b9c3c9; --mute: #7d878d;
+  --green: #2cf04e; --blue: #2aa8ff; --red: #ff453a; --orange: #f0902a;
+  --r: 14px;
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--txt); }
+body {
+  font: 15px/1.3 -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh; display: flex; flex-direction: column;
+  -webkit-user-select: none; user-select: none;
+  padding-bottom: var(--sb);
+}
+b { font-weight: 700; }
+button { font: inherit; cursor: pointer; }
+
+/* connect screen */
+.connect {
+  position: fixed; inset: 0; z-index: 20; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(24px + var(--st)) 28px calc(24px + var(--sb)); text-align: center;
+}
+.connect.hidden { display: none; }
+.connect .logo { width: 96px; height: 96px; border-radius: 22px; }
+.connect h1 { margin: 0; font-size: 28px; }
+.hint { margin: 0 0 10px; color: var(--dim); }
+.small { color: var(--mute); font-size: 13px; max-width: 320px; }
+.small.err { color: #fff; background: #5a2320; border: 1px solid var(--red); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; -webkit-user-select: text; user-select: text; word-break: break-word; }
+.primary, .ghost, .sheet button {
+  width: 100%; max-width: 320px; padding: 15px; border-radius: 14px; border: 0; font-size: 17px; font-weight: 600;
+}
+.primary { background: var(--green); color: #062010; }
+.primary:disabled { opacity: .5; }
+.ghost { background: transparent; color: var(--dim); border: 1.5px solid #ffffff30; }
+
+/* header */
+.top {
+  background: var(--head);
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: center;
+  padding: calc(10px + var(--st)) 14px 10px; position: sticky; top: 0; z-index: 5;
+}
+.top h1 { margin: 0; font-size: 19px; text-align: center; letter-spacing: .4px; }
+.menu { background: none; border: 0; color: var(--txt); font-size: 24px; justify-self: end; padding: 0 4px; }
+.link { width: 12px; height: 12px; border-radius: 50%; background: var(--mute); }
+.link.ok { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.link.wait { background: var(--orange); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+/* bottom sheet */
+.sheet { position: fixed; inset: 0; z-index: 30; background: #000a; display: flex; align-items: flex-end; }
+.sheet[hidden] { display: none; }
+.sheet-body {
+  width: 100%; background: #1b2420; border-radius: 18px 18px 0 0;
+  padding: 18px 18px calc(18px + var(--sb)); display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.sheet button { background: var(--tile); color: var(--txt); }
+.sheet .danger { color: var(--red); }
+.sheet .ghost { background: transparent; }
+.sheet-info { color: var(--dim); font-size: 13px; text-align: center; line-height: 1.5; margin-bottom: 4px; }
+
+/* fets */
+.fets { display: flex; padding: 10px 6px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #ffffff10; }
+.fets > div { flex: 1; text-align: center; }
+.fets > div + div { border-left: 2px solid #ffffff30; }
+.ind { color: var(--mute); margin-left: 3px; }
+.ind.on { color: var(--green); } .ind.off { color: var(--red); }
+
+/* layout */
+.layout { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; padding: 10px 12px 0; align-items: center; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+/* gauge */
+.gauge-wrap { position: relative; width: 100%; max-width: 330px; margin: 0 auto; }
+.gauge { width: 100%; display: block; }
+.gauge path, .gauge circle { fill: none; }
+.track { stroke: #1b2a23; stroke-width: 26; }
+.arc { stroke-width: 26; transition: stroke-dasharray .8s ease; }
+.inner { stroke: #1f6b3a; stroke-width: 1.5; }
+.lbl { fill: var(--green); font-size: 12px; }
+.gauge-center { position: absolute; inset: 0 0 6% 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.soc { font-size: 64px; font-weight: 800; color: var(--green); line-height: 1; margin-bottom: 6px; }
+.pill { min-width: 112px; text-align: center; font-size: 19px; font-weight: 700; border: 2px solid var(--green); border-radius: 999px; padding: 2px 12px; }
+
+/* tiles */
+.side { display: flex; flex-direction: column; gap: 10px; }
+.banner { background: var(--orange); border-radius: var(--r); padding: 12px 16px; }
+.banner::before { content: "⚠  "; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--tile); border-radius: var(--r); padding: 12px 2px; }
+.tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 3px; min-width: 0; }
+.tile + .tile { border-left: 2px solid #ffffff18; }
+.tile b { font-size: 21px; color: var(--green); }
+.tile span { font-size: 11px; margin-top: 2px; }
+.blue { color: var(--blue) !important; } .red { color: var(--red) !important; }
+.click { cursor: pointer; }
+
+.card { background: var(--tile); border-radius: var(--r); padding: 14px 16px; }
+.flow .row { display: flex; justify-content: space-between; font-size: 15px; gap: 8px; }
+.bar { position: relative; height: 6px; background: #5a6268; border-radius: 3px; margin: 12px 0; overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; transition: all .6s ease; }
+.bar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #ffffff50; }
+.state { font-size: 18px; }
+.idle { color: var(--green) !important; } .chg { color: var(--blue) !important; } .dsg { color: var(--orange) !important; }
+
+/* cells */
+.cells { margin: 12px 12px 0; }
+.cells-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.cells h2 { margin: 0; font-size: 18px; }
+.summary, .temps { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--dim); font-size: 14px; }
+.temps { margin-top: 6px; }
+.summary b, .temps b { color: var(--txt); }
+.cell-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.cell { background: var(--tile2); border-radius: 10px; padding: 10px 12px; border: 2px solid transparent; position: relative; }
+.cell.max { border-color: var(--blue); } .cell.min { border-color: var(--red); }
+.cell .n { color: var(--mute); font-size: 12px; }
+.cell .v { font-size: 25px; font-weight: 800; color: var(--green); line-height: 1.15; }
+.cell.max .v { color: var(--blue); } .cell.min .v { color: var(--red); }
+.cell .d { font-size: 13px; color: var(--dim); }
+.cell .d.plus::before { content: "+"; }
+.cell .lvl { height: 4px; background: #ffffff14; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.cell .lvl i { display: block; height: 100%; background: var(--green); transition: width .6s ease; }
+.cell.max .lvl i { background: var(--blue); } .cell.min .lvl i { background: var(--red); }
+.cell .tag { position: absolute; top: 8px; right: 10px; font-size: 11px; font-weight: 700; }
+.cell.max .tag { color: var(--blue); } .cell.min .tag { color: var(--red); }
+
+footer { margin-top: auto; padding: 14px 16px; color: var(--mute); font-size: 12px; text-align: center; }
+.stale .soc, .stale .tile b, .stale .cell .v, .stale .pill { opacity: .45; }
+
+</style>
 </head>
 <body>
 
@@ -108,7 +239,457 @@
 
 <footer id="status">Not connected</footer>
 
-<script src="protocol.js?v=1.2"></script>
-<script src="app.js?v=1.2"></script>
+<script>
+// BMS protocols over BLE: JK (Jikong, JK02_32S frames) and JBD (Xiaoxiang).
+// Works in the browser (window.BMSProto) and in Node (module.exports) for tests.
+(function (root) {
+  "use strict";
+
+  // ---------- helpers ----------
+  const u16 = (f, i) => f[i] | (f[i + 1] << 8);
+  const s16 = (f, i) => (u16(f, i) << 16) >> 16;
+  const u32 = (f, i) => (f[i] | (f[i + 1] << 8) | (f[i + 2] << 16) | (f[i + 3] << 24)) >>> 0;
+  const s32 = (f, i) => f[i] | (f[i + 1] << 8) | (f[i + 2] << 16) | (f[i + 3] << 24);
+  const ascii = (f, a, b) => {
+    let s = "";
+    for (let i = a; i < b && f[i]; i++) s += String.fromCharCode(f[i]);
+    return s;
+  };
+
+  // ---------- JK ----------
+  const uuid16 = n => "0000" + n.toString(16).padStart(4, "0") + "-0000-1000-8000-00805f9b34fb";
+  // full string UUIDs: Bluefy (iOS) cannot parse the numeric short form
+  const JK = { SERVICE: uuid16(0xffe0), CHAR: uuid16(0xffe1), CMD_INFO: 0x97, CMD_CELLS: 0x96 };
+
+  function jkCmd(cmd) {
+    const f = new Uint8Array(20);
+    f.set([0xaa, 0x55, 0x90, 0xeb, cmd]);
+    let s = 0;
+    for (let i = 0; i < 19; i++) s += f[i];
+    f[19] = s & 0xff;
+    return f;
+  }
+
+  // Glues BLE notification chunks into 300-byte frames: 55 AA EB 90 <type> <counter> ... <crc>
+  class JKAssembler {
+    constructor(onFrame) { this.buf = []; this.onFrame = onFrame; }
+    push(bytes) {
+      for (const b of bytes) this.buf.push(b);
+      for (;;) {
+        let i = -1;
+        for (let k = 0; k + 3 < this.buf.length; k++) {
+          if (this.buf[k] === 0x55 && this.buf[k + 1] === 0xaa && this.buf[k + 2] === 0xeb && this.buf[k + 3] === 0x90) { i = k; break; }
+        }
+        if (i < 0) { this.buf = this.buf.slice(-3); return; }
+        if (i > 0) this.buf.splice(0, i);
+        if (this.buf.length < 300) return;
+        const fr = Uint8Array.from(this.buf.splice(0, 300));
+        let s = 0;
+        for (let k = 0; k < 299; k++) s += fr[k];
+        if ((s & 0xff) === fr[299]) this.onFrame(fr);
+      }
+    }
+  }
+
+  function parseJKInfo(f) {
+    return { model: ascii(f, 6, 22), hw: ascii(f, 22, 30), sw: ascii(f, 30, 38),
+             uptime_s: u32(f, 38), devname: ascii(f, 46, 62) };
+  }
+
+  function parseJKCells(f) {
+    const mask = u32(f, 70), cells = [];
+    for (let i = 0; i < 32; i++) if ((mask >>> i) & 1) cells.push(u16(f, 6 + 2 * i) / 1000);
+    const temps = [162, 164, 144].map(i => s16(f, i)).filter(t => t > -400 && t < 1500).map(t => t / 10);
+    const err = u16(f, 166);
+    return {
+      voltage_V: u32(f, 150) / 1000, current_A: s32(f, 158) / 1000, soc_pct: f[173],
+      remain_Ah: u32(f, 174) / 1000, full_Ah: u32(f, 178) / 1000, cycles: u32(f, 182),
+      temps_C: temps, cells_V: cells,
+      protection: err ? "error bits 0x" + err.toString(16).padStart(4, "0") : "ok",
+      charge_fet: !!f[198], discharge_fet: !!f[199],
+      bal_current_A: s16(f, 170) / 1000, bal_on: !!f[172],
+    };
+  }
+
+  // ---------- JBD ----------
+  const JBD = { SERVICE: uuid16(0xff00), NOTIFY: uuid16(0xff01), WRITE: uuid16(0xff02) };
+  const PROT = ["cell overvolt", "cell undervolt", "pack overvolt", "pack undervolt", "charge overtemp",
+                "charge undertemp", "discharge overtemp", "discharge undertemp", "charge overcurrent",
+                "discharge overcurrent", "short circuit", "IC error", "FET lock"];
+
+  function jbdReq(reg) {
+    const chk = (0x10000 - reg) & 0xffff;
+    return Uint8Array.from([0xdd, 0xa5, reg, 0x00, chk >> 8, chk & 0xff, 0x77]);
+  }
+
+  // DD <reg> <status> <len> <data...> <chk 2> 77
+  class JBDAssembler {
+    constructor(onFrame) { this.buf = []; this.onFrame = onFrame; }
+    push(bytes) {
+      for (const b of bytes) this.buf.push(b);
+      for (;;) {
+        while (this.buf.length && this.buf[0] !== 0xdd) this.buf.shift();
+        if (this.buf.length < 4) return;
+        const n = 4 + this.buf[3] + 3;
+        if (this.buf.length < n) return;
+        const fr = Uint8Array.from(this.buf.splice(0, n));
+        this.onFrame({ reg: fr[1], status: fr[2], data: fr.slice(4, 4 + fr[3]) });
+      }
+    }
+  }
+
+  const be16 = (d, i) => (d[i] << 8) | d[i + 1];
+  function parseJBDBasic(d) {
+    const nntc = d[22], temps = [];
+    for (let i = 0; i < nntc; i++) temps.push(Math.round(be16(d, 23 + 2 * i) - 2731) / 10);
+    const prot = be16(d, 16), cur = (be16(d, 2) << 16) >> 16;
+    const names = PROT.filter((_, i) => (prot >> i) & 1);
+    return {
+      voltage_V: be16(d, 0) / 100, current_A: cur / 100, remain_Ah: be16(d, 4) / 100,
+      full_Ah: be16(d, 6) / 100, cycles: be16(d, 8), soc_pct: d[19],
+      charge_fet: !!(d[20] & 1), discharge_fet: !!(d[20] & 2), temps_C: temps,
+      bal_on: (be16(d, 12) | be16(d, 14)) !== 0, bal_current_A: 0,
+      protection: names.length ? names.join(", ") : "ok",
+    };
+  }
+  function parseJBDCells(d) {
+    const out = [];
+    for (let i = 0; i + 1 < d.length; i += 2) out.push(be16(d, i) / 1000);
+    return out;
+  }
+
+  const api = { JK, JBD, jkCmd, JKAssembler, parseJKInfo, parseJKCells,
+                jbdReq, JBDAssembler, parseJBDBasic, parseJBDCells };
+  root.BMSProto = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+"use strict";
+const P = window.BMSProto;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- state ----------
+let device = null, kind = "", info = {}, last = null, lastTs = 0;
+let statusText = "Not connected", manualStop = false, reconnecting = false, demoTimer = null;
+let jkLastFrame = 0, jkChar = null, watchdog = null;
+const LOG_KEY = "bmsLog", LOG_MAX = 60000;
+let log = [];
+try { log = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch { log = []; }
+let lastLogged = 0, lastSaved = 0;
+
+function setStatus(t) { statusText = t; render(); }
+
+// ---------- Bluetooth ----------
+const VERSION = "1.3";
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function showError(html) { const el = $("support"); el.innerHTML = html; el.className = "small err"; }
+
+if (!navigator.bluetooth) {
+  $("btnConnect").disabled = true;
+  showError(isIOS
+    ? "Этот браузер не умеет Bluetooth (Safari и Chrome на iPhone не поддерживают Web Bluetooth).<br>" +
+      "Установите бесплатное приложение <b>Bluefy</b> из App Store и откройте этот адрес в нём:<br><b>" + location.href + "</b>"
+    : "Этот браузер не умеет Bluetooth. Откройте страницу в Chrome или Edge.");
+} else {
+  $("support").textContent = "v" + VERSION;
+  navigator.bluetooth.getAvailability?.().then(ok => {
+    if (!ok) showError("Bluetooth выключен или браузеру не дали доступ.<br>Включите Bluetooth и разрешите его для Bluefy: " +
+                       "Настройки iPhone → Bluefy → Bluetooth.");
+  }).catch(() => {});
+}
+
+// requestDevice variants, tried in order until one is accepted (browsers differ in what they can parse)
+const OPT = [P.JK.SERVICE, P.JBD.SERVICE];
+const NAME_PREFIXES = [..."0123456789", "JK", "JBD", "SP", "xiaoxiang"];
+const REQUESTS = [
+  { acceptAllDevices: true, optionalServices: OPT },
+  { filters: NAME_PREFIXES.map(namePrefix => ({ namePrefix })), optionalServices: OPT },
+  { filters: [{ services: [P.JK.SERVICE] }, { services: [P.JBD.SERVICE] }] },
+  { acceptAllDevices: true },
+];
+const errText = e => (e && (e.name || e.message)) ? `${e.name || "Error"}: ${e.message || ""}` : String(e);
+
+async function write(ch, data) {
+  if (ch.writeValueWithoutResponse) return ch.writeValueWithoutResponse(data);
+  return ch.writeValue(data);
+}
+
+async function connect() {
+  $("support").className = "small"; $("support").textContent = "Поиск устройств…";
+  const tried = [];
+  device = null;
+  for (const req of REQUESTS) {
+    try { device = await navigator.bluetooth.requestDevice(req); break; }
+    catch (e) {
+      tried.push(errText(e));
+      // user closed the chooser / no device / no permission: other variants will not help
+      if (e && ["NotFoundError", "SecurityError", "NotAllowedError", "AbortError"].includes(e.name)) break;
+    }
+  }
+  if (!device) {
+    const last = tried[tried.length - 1] || "";
+    const msg = /NotFound/.test(last) ? "Устройство не выбрано или не найдено. Подойдите ближе к плате, закройте приложение JK и ПК-программу (плата принимает одно подключение) и попробуйте снова."
+              : /NotAllowed|Security/.test(last) ? "Доступ к Bluetooth запрещён. Настройки iPhone → Bluefy → Bluetooth."
+              : "Ошибка Bluetooth";
+    showError(`${msg}<br><small>${tried.map((t, i) => `${i + 1}) ${t}`).join("<br>")}</small>`);
+    return;
+  }
+  $("support").textContent = "v" + VERSION;
+  device.addEventListener("gattserverdisconnected", onDisconnected);
+  manualStop = false;
+  $("connect").classList.add("hidden");
+  keepAwake();
+  try { await openGatt(); } catch (e) { onDisconnected(); }
+}
+
+async function openGatt() {
+  setStatus(`Connecting to ${device.name || "BMS"}…`);
+  const server = await device.gatt.connect();
+  let svc;
+  try { svc = await server.getPrimaryService(P.JK.SERVICE); kind = "JK"; }
+  catch { svc = await server.getPrimaryService(P.JBD.SERVICE); kind = "JBD"; }
+  if (kind === "JK") await startJK(svc); else startJBD(svc);
+  setStatus(`Connected ${device.name || ""} (${kind})`);
+}
+
+const bytesOf = e => new Uint8Array(e.target.value.buffer, e.target.value.byteOffset, e.target.value.byteLength);
+
+async function startJK(svc) {
+  jkChar = await svc.getCharacteristic(P.JK.CHAR);
+  const asm = new P.JKAssembler(onJKFrame);
+  jkChar.addEventListener("characteristicvaluechanged", e => asm.push(bytesOf(e)));
+  await jkChar.startNotifications();
+  await write(jkChar, P.jkCmd(P.JK.CMD_INFO));
+  await sleep(1000);
+  await write(jkChar, P.jkCmd(P.JK.CMD_CELLS));
+  jkLastFrame = Date.now();
+  clearInterval(watchdog);
+  watchdog = setInterval(async () => {          // BMS stopped streaming? ask again, then reconnect
+    if (!device?.gatt.connected) return;
+    const quiet = Date.now() - jkLastFrame;
+    try {
+      if (quiet > 20000) device.gatt.disconnect();
+      else if (quiet > 8000) await write(jkChar, P.jkCmd(P.JK.CMD_CELLS));
+    } catch {}
+  }, 4000);
+}
+
+function onJKFrame(fr) {
+  jkLastFrame = Date.now();
+  if (fr[4] === 3) { info = { ...P.parseJKInfo(fr), at: Date.now() }; return; }
+  if (fr[4] !== 2) return;
+  const s = P.parseJKCells(fr);
+  s.name = info.model || "JK BMS";
+  if (info.uptime_s) s.uptime_s = info.uptime_s + (Date.now() - info.at) / 1000;
+  onSample(s);
+}
+
+async function startJBD(svc) {
+  const nt = await svc.getCharacteristic(P.JBD.NOTIFY), wr = await svc.getCharacteristic(P.JBD.WRITE);
+  let waiter = null;
+  const asm = new P.JBDAssembler(f => { if (waiter && f.reg === waiter.reg) { waiter.resolve(f); waiter = null; } });
+  nt.addEventListener("characteristicvaluechanged", e => asm.push(bytesOf(e)));
+  await nt.startNotifications();
+  const ask = reg => new Promise((resolve, reject) => {
+    waiter = { reg, resolve };
+    write(wr, P.jbdReq(reg)).catch(reject);
+    setTimeout(() => reject(new Error("timeout")), 3000);
+  });
+  info = { model: "JBD BMS" };
+  (async () => {
+    while (device?.gatt.connected) {
+      try {
+        const b = await ask(0x03), c = await ask(0x04);
+        onSample({ ...P.parseJBDBasic(b.data), cells_V: P.parseJBDCells(c.data), name: "JBD BMS" });
+      } catch {}
+      await sleep(1000);
+    }
+  })();
+}
+
+async function onDisconnected() {
+  clearInterval(watchdog);
+  if (manualStop || reconnecting || !device) return;
+  reconnecting = true;
+  for (let i = 1; !manualStop; i++) {
+    setStatus(`Disconnected, reconnecting (try ${i})…`);
+    await sleep(2500);
+    try { await openGatt(); break; } catch {}
+  }
+  reconnecting = false;
+}
+
+function disconnect() {
+  manualStop = true; clearInterval(watchdog); clearInterval(demoTimer);
+  if (device?.gatt.connected) device.gatt.disconnect();
+  device = null; last = null; info = {};
+  statusText = "Not connected";
+  $("connect").classList.remove("hidden");
+  $("hint").textContent = "JK BMS / JBD via Bluetooth";
+}
+
+async function keepAwake() {
+  try { await navigator.wakeLock?.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (device || demoTimer)) keepAwake(); });
+
+// ---------- samples & log ----------
+function onSample(s) {
+  last = s; lastTs = Date.now();
+  if (lastTs - lastLogged >= 5000) {
+    lastLogged = lastTs;
+    const cv = s.cells_V;
+    log.push([new Date().toISOString().slice(0, 19), s.voltage_V, s.current_A, +(s.voltage_V * s.current_A).toFixed(1),
+              s.soc_pct, s.remain_Ah, s.full_Ah, s.cycles, s.temps_C.join("/"),
+              Math.round((Math.max(...cv) - Math.min(...cv)) * 1000), s.protection, cv.join(" ")]);
+    if (log.length > LOG_MAX) log.splice(0, log.length - LOG_MAX);
+    if (lastTs - lastSaved > 30000) saveLog();
+  }
+  render();
+}
+function saveLog() {
+  lastSaved = Date.now();
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { log.splice(0, log.length / 2); }
+}
+window.addEventListener("pagehide", saveLog);
+
+async function exportCsv() {
+  saveLog();
+  const head = "time,V,A,W,SOC%,remain_Ah,full_Ah,cycles,temps_C,delta_mV,protection,cells_V\n";
+  const csv = head + log.map(r => r.map(x => /[,"]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(",")).join("\n");
+  const name = `bms_${new Date().toISOString().slice(0, 10)}.csv`;
+  const file = new File([csv], name, { type: "text/csv" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ---------- demo ----------
+function startDemo() {
+  $("connect").classList.add("hidden");
+  manualStop = false; kind = "DEMO"; statusText = "DEMO data";
+  const t0 = Date.now(); let soc = 80;
+  clearInterval(demoTimer);
+  demoTimer = setInterval(() => {
+    const t = (Date.now() - t0) / 1000, cur = 12 * Math.sin(t / 15);
+    soc = Math.max(5, Math.min(100, soc + cur * 0.005));
+    const cells = [0, 1, 2, 3].map(() => +(3.25 + soc * 0.003 + (Math.random() - 0.5) * 0.012).toFixed(3));
+    onSample({ voltage_V: cells.reduce((a, b) => a + b, 0), current_A: +cur.toFixed(2), soc_pct: Math.round(soc),
+               remain_Ah: soc * 3.14, full_Ah: 314, cycles: 11, temps_C: [24 + Math.abs(cur) / 10, 24.3, 28.2],
+               cells_V: cells, protection: "ok", charge_fet: true, discharge_fet: true, bal_current_A: 0,
+               bal_on: false, name: "DEMO", uptime_s: 30083700 + t });
+  }, 1000);
+}
+
+// ---------- UI ----------
+const ARC_LEN = 2 * Math.PI * 120 * 0.75 + 1;
+document.querySelector(".track").style.strokeDasharray = `${ARC_LEN} 999`;
+$("arc").style.strokeDasharray = "0 999";
+const CELL_TYPES = ["LFP", "NMC", "LTO"];
+let cellType = localStorage.getItem("cellType") || "LFP";
+$("ctype").textContent = cellType;
+$("ctype").onclick = () => {
+  cellType = CELL_TYPES[(CELL_TYPES.indexOf(cellType) + 1) % CELL_TYPES.length];
+  localStorage.setItem("cellType", cellType); $("ctype").textContent = cellType;
+};
+
+const f = (x, d = 2) => (x == null || isNaN(x) ? "—" : Number(x).toFixed(d));
+function uptime(s) {             // JK app style: 11M18D4H26M32S, 30-day months
+  s = Math.floor(s);
+  const M = Math.floor(s / 2592000); s %= 2592000;
+  const D = Math.floor(s / 86400); s %= 86400;
+  const H = Math.floor(s / 3600); s %= 3600;
+  return `${M}M${D}D${H}H${Math.floor(s / 60)}M${s % 60}S`;
+}
+function ind(el, on) {
+  el.textContent = "● " + (on == null ? "—" : on ? "ON" : "OFF");
+  el.className = "ind " + (on == null ? "" : on ? "on" : "off");
+}
+
+function render() {
+  const age = last ? Math.round((Date.now() - lastTs) / 1000) : null;
+  $("status").textContent = statusText + (last ? ` · updated ${age} s ago` : "");
+  const ok = statusText.startsWith("Connected") || statusText.startsWith("DEMO");
+  $("link").className = "link " + (ok ? "ok" : device ? "wait" : "");
+  const b = last;
+  if (!b) return;
+  document.body.classList.toggle("stale", age > 15);
+
+  const cv = b.cells_V, hi = Math.max(...cv), lo = Math.min(...cv);
+  const avg = cv.reduce((s, x) => s + x, 0) / cv.length;
+  const a = b.current_A, p = b.voltage_V * a, idle = Math.abs(a) < 0.05;
+
+  $("title").textContent = b.uptime_s ? uptime(b.uptime_s + age) : (b.name || "BMS");
+  ind($("chg"), b.charge_fet); ind($("dsg"), b.discharge_fet);
+  ind($("bal"), !!(b.bal_on || Math.abs(b.bal_current_A || 0) > 0));
+
+  const soc = Math.max(0, Math.min(100, b.soc_pct));
+  $("arc").style.strokeDasharray = `${ARC_LEN * soc / 100} 999`;
+  $("soc").textContent = soc + "%";
+  $("volt").textContent = f(b.voltage_V) + "V";
+  $("amp").textContent = f(a) + "A";
+  $("banner").hidden = b.protection === "ok"; $("banner").textContent = b.protection;
+
+  $("hi").textContent = f(hi, 3); $("lo").textContent = f(lo, 3);
+  $("diff").textContent = f(hi - lo, 3); $("balc").textContent = f(b.bal_current_A || 0, 3);
+  $("cap").textContent = f(b.full_Ah, 1); $("rem").textContent = f(b.remain_Ah, 1);
+  $("temp").textContent = b.temps_C.length ? f(Math.max(...b.temps_C), 1) : "—";
+
+  const cls = idle ? "idle" : a > 0 ? "chg" : "dsg";
+  $("cur").textContent = f(a); $("cur").className = cls;
+  $("pow").textContent = f(p, 1); $("pow").className = cls;
+  $("state").textContent = idle ? "Idle" : a > 0 ? "Charging" : "Discharging"; $("state").className = cls;
+  const frac = Math.min(Math.abs(a) / 100, 1) * 50, bar = $("bar");
+  bar.style.background = a > 0 ? "var(--blue)" : "var(--orange)";
+  bar.style.left = a > 0 ? "50%" : `${50 - frac}%`; bar.style.width = idle ? "0" : `${frac}%`;
+
+  $("avg").textContent = f(avg, 3);
+  $("delta").textContent = Math.round((hi - lo) * 1000);
+  $("cyc").textContent = b.cycles;
+  const tn = ["T1", "T2", "MOS"];
+  $("temps").innerHTML = b.temps_C.map((t, i) => `<span>${tn[i] || "T" + (i + 1)} <b>${f(t, 1)}°C</b></span>`).join("");
+
+  const grid = $("cells");
+  if (grid.children.length !== cv.length) {
+    grid.innerHTML = cv.map((_, i) => `<div class="cell"><span class="tag"></span><div class="n">Cell ${i + 1}</div>
+      <div class="v">—</div><div class="d">—</div><div class="lvl"><i></i></div></div>`).join("");
+  }
+  const span = Math.max(hi - lo, 0.001);
+  cv.forEach((v, i) => {
+    const el = grid.children[i], dmv = Math.round((v - avg) * 1000);
+    const isMax = v === hi && hi !== lo, isMin = v === lo && hi !== lo;
+    el.className = "cell" + (isMax ? " max" : isMin ? " min" : "");
+    el.querySelector(".tag").textContent = isMax ? "MAX" : isMin ? "MIN" : "";
+    el.querySelector(".v").textContent = f(v, 3);
+    const d = el.querySelector(".d");
+    d.textContent = `${dmv} mV`; d.className = "d" + (dmv > 0 ? " plus" : "");
+    el.querySelector(".lvl i").style.width = `${20 + 80 * (v - lo) / span}%`;
+  });
+}
+setInterval(render, 1000);
+
+// ---------- buttons ----------
+$("btnConnect").onclick = connect;
+$("btnDemo").onclick = startDemo;
+$("btnMenu").onclick = () => {
+  $("devinfo").innerHTML = [
+    info.model && `Model <b>${info.model}</b>`, info.hw && `HW ${info.hw} · FW ${info.sw}`,
+    device?.name && `Device ${device.name}`, kind && `Protocol ${kind}`, `Log: ${log.length} rows (every 5 s)`,
+  ].filter(Boolean).join("<br>");
+  $("sheet").hidden = false;
+};
+$("btnClose").onclick = () => { $("sheet").hidden = true; };
+$("sheet").onclick = e => { if (e.target.id === "sheet") $("sheet").hidden = true; };
+$("btnCsv").onclick = exportCsv;
+$("btnClear").onclick = () => { if (confirm("Delete the whole log?")) { log = []; saveLog(); $("sheet").hidden = true; } };
+$("btnDisconnect").onclick = () => { $("sheet").hidden = true; disconnect(); };
+if (new URLSearchParams(location.search).has("demo")) startDemo();
+
+</script>
 </body>
 </html>

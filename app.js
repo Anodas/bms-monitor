@@ -15,7 +15,7 @@ let lastLogged = 0, lastSaved = 0;
 function setStatus(t) { statusText = t; render(); }
 
 // ---------- Bluetooth ----------
-const VERSION = "1.2";
+const VERSION = "1.3";
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 function showError(html) { const el = $("support"); el.innerHTML = html; el.className = "small err"; }
 

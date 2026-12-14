@@ -8,3 +8,6 @@ on Android / Windows / macOS in Chrome or Edge.
 - Cell balance: every cell with deviation from average, MAX / MIN marked
 - Auto-reconnect, CSV log (menu → Export CSV)
 - `?demo` shows simulated data without hardware
+
+## Сборка
+Редактируйте `index.src.html`, `style.css`, `protocol.js`, `app.js`, затем `python build.py` — он собирает всё в один `index.html` (чтобы страница не загружалась наполовину при слабом интернете).
